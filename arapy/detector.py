@@ -109,6 +109,7 @@ class PMT:
         self.lengthdeg = []
         self.dist = [] # distance of each PMT to the telescope
         self.r = [] # vector of each PMT to the telescope
+        self.dt = [] # time seen by each pixel in second
         self.depth = [] # g/cm^2
         self.slantdepth = [] # g/cm^2
         self.elev = [] # elevation (alpha) of the PMT

@@ -110,11 +110,12 @@ def FluorescenceNpeKakimoto(telescopio, pmt, rng, atm, fluspc, dEdX_ref=dEdX14):
     solAng = telescopio.mirrorArea / (4.0 * np.pi * pmt_dist**2) # area/(4*pi*r^2)
 
     # Time seen (in microseconds)
-    pmtTempoVisto = 1e6 * pmt_length / c
+    pmtTempoVisto = 1e6 * np.array(pmt.dt)
     pmt.TimeSeen = pmtTempoVisto.tolist()
 
     # (length) * (attenuation) * (Solid Angle) * (Tel. efficiencies) * (Integration Time) / (time seen)
-    fator = (pmt_length * atenua * solAng * telescopio.telEff * telescopio.intTime) / pmtTempoVisto
+    frac = np.minimum(1.0, telescopio.intTime / pmtTempoVisto)
+    fator = pmt_length * atenua * solAng * telescopio.telEff * frac
     convfactor = fator * Y / dEdX_ref
 
     # Store the results back into the class

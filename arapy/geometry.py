@@ -329,6 +329,10 @@ def GetShowerInField(chuveiro, telescopio, pmt, atm):
         pmt.depth.append(dep_mid)
         pmt.slantdepth.append(slant_dep_mid)
 
+        # Signal duration AT THE TELESCOPE (emission + light path difference)
+        pmt_dt = (pmt_length + np.linalg.norm(Lf) - np.linalg.norm(Li)) / c   # seconds
+        pmt.dt.append(pmt_dt)
+
     telescopio.nPMT = npix + 1
 
     # Shower kinematics:
@@ -338,7 +342,7 @@ def GetShowerInField(chuveiro, telescopio, pmt, atm):
     cos_chi0 = Rshower_axis.dot(dr) / (r_shower_axis * np.linalg.norm(dr))
     chi0 = np.arccos(np.clip(cos_chi0, -1.0, 1.0) ) # Psi
 
-    tempo_visto_us = (r_shower_axis / c) * 1e6 # microseconds
+    tempo_visto_us = ((r_shower_axis + r_out - r_in) / c) * 1e6 # microseconds
     speed = rad2d(chi) / tempo_visto_us # degrees/microsecond
     speed_rad = chi / tempo_visto_us # rad/microsecond
 

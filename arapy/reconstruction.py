@@ -224,8 +224,8 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
             if freeX0:
                 X0Try = 40.0 if telescopio.IsHIRESI else -60.0 # Logic kept from the original
                 limits = (
-                    [0, 680 if telescopio.IsHIRESI else 0, -200],                           # Min [nmax, xmax, x0]
-                    [np.inf, 900 if telescopio.IsHIRESI else 2200, min(XmaxTry-10, 200)]    # Max [nmax, xmax, x0]
+                    [0, 680 if telescopio.IsHIRESI else 0, -600],                           # Min [nmax, xmax, x0]
+                    [np.inf, 900 if telescopio.IsHIRESI else 2200, min(XmaxTry-10, 300)]    # Max [nmax, xmax, x0]
                 )
                 # Clamping: force the initial guesses inside the SciPy bounds
                 # The 0.1 factor keeps the value away from the exact edge

@@ -403,6 +403,12 @@ class Simulation:
                     self.out.NpeUsPerDeg.append(chuveiro.SumSignalPeUs/chuveiro.pathlength)
                     self.out.NpePerDeg.append(chuveiro.SumSignalPe/chuveiro.pathlength)
                     self.out.Sinal.append(chuveiro.SumSignal)
+                    
+                    #################################
+                    ######### ARTIGO XFIRST #########
+                    #################################
+                    #break # one geometry per shower
+                    #################################
 
             fim = time.time()
 
