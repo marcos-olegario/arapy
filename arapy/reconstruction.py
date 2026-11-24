@@ -149,8 +149,8 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
         path_rad = np.arccos(cos_path)
         path_deg = rad2d(path_rad)
 
-        camivisto  = np.linalg.norm(v_in - v_out)      # meters
-        tempovisto = (camivisto / c) * 1e6             # us
+        camivisto  = np.linalg.norm(v_in - v_out)                                              # meters
+        tempovisto = ((camivisto + np.linalg.norm(v_out) - np.linalg.norm(v_in)) / c) * 1e6    # us 
         speed      = path_deg / tempovisto             # degrees/us
         speed_rad  = path_rad / tempovisto             # rad/us
 

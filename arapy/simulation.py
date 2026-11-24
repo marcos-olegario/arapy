@@ -270,7 +270,7 @@ class Simulation:
         # FIRST LOOP:
         # -------------
         # Initial simulation parameters:
-        rng = np.random.default_rng()
+        rng = np.random.default_rng(datacard.seed)
         atm = Atmosphere()
 
         inicio1 = time.time()

@@ -110,7 +110,8 @@ class DataCard:
                 numPMTtrig = 3,                 # Rec. condition
                 x0 = -100,
                 lambdaGH = 70,
-                pixsize = 1
+                pixsize = 1,
+                seed = None
             ):
 
         self.files = files
@@ -144,6 +145,7 @@ class DataCard:
         self.x0 = x0
         self.lambdaGH = lambdaGH
         self.pixsize = pixsize
+        self.seed = seed
 
         if HALAtSea is None:
             self.HALAtSea = HAL*np.exp(-self.HALZ/AScaH)
