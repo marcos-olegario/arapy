@@ -77,8 +77,8 @@ def FluorescenceNpeKakimoto(telescopio, pmt, rng, atm, fluspc, dEdX_ref=dEdX14):
 
     For each pixel: local yield (Kakimoto) scaled by dE/dX, atmospheric
     attenuation averaged over the emission spectrum, mirror solid angle,
-    optical efficiency and the ratio between the integration window and
-    the time during which the pixel sees the track.
+    optical efficiency. The result is the total number of photoelectrons
+    of the pixel. TimeSeen is stored for the background/noise integration
 
     rng is not used (the computation is deterministic).
     dEdX_ref is the reference electron energy loss [GeV/(g/cm^2)].
@@ -113,9 +113,12 @@ def FluorescenceNpeKakimoto(telescopio, pmt, rng, atm, fluspc, dEdX_ref=dEdX14):
     pmtTempoVisto = 1e6 * np.array(pmt.dt)
     pmt.TimeSeen = pmtTempoVisto.tolist()
 
-    # (length) * (attenuation) * (Solid Angle) * (Tel. efficiencies) * (Integration Time) / (time seen)
-    frac = np.minimum(1.0, telescopio.intTime / pmtTempoVisto)
-    fator = pmt_length * atenua * solAng * telescopio.telEff * frac
+    # TOTAL photoelectrons of the pixel, integrated over the whole pulse.
+    # (length) * (attenuation) * (Solid Angle) * (Tel. efficiencies)
+    # The pulse duration (TimeSeen) enters only the background and the
+    # electronics noise (reconstruction.py), not the signal.
+    fator = pmt_length * atenua * solAng * telescopio.telEff
+
     convfactor = fator * Y / dEdX_ref
 
     # Store the results back into the class

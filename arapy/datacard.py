@@ -90,6 +90,9 @@ class DataCard:
         Minimum number of adjacent activated pixels (trigger).
     numPMTtrig : int
         Minimum number of points for the GH fit.
+    pixThr : float
+        Pixel trigger threshold, in standard deviations of the background
+        integrated over the pixel pulse.
     pixsize : float
         Pixel angular size [degrees].
     x0 : float or None
@@ -128,6 +131,7 @@ class DataCard:
                 numPMTact = 5,                  # Trigger condition
                 numPMTadj = 3,                  # Trigger condition
                 numPMTtrig = 3,                 # Rec. condition
+                pixThr = 4.0,                   # pixel trigger threshold [sigma]
                 x0 = -100,
                 lambdaGH = 70,
                 pixsize = 1,
@@ -167,6 +171,7 @@ class DataCard:
         self.numPMTact = numPMTact
         self.numPMTadj = numPMTadj
         self.numPMTtrig = numPMTtrig
+        self.pixThr = pixThr
         self.x0 = x0
         self.lambdaGH = lambdaGH
         self.pixsize = pixsize

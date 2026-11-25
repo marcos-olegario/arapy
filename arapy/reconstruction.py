@@ -12,6 +12,47 @@ from scipy.integrate import quad
 from .utils import d2rad, rad2d, GaisserHillas, c
 from .fluorescence import FluorescenceNpeKakimoto
 
+
+def PixelResponse(npe_signal, npe_bg, n_bins, rng, datacard):
+    """
+    Measured signal of each pixel, integrated over its pulse.
+
+    npe_signal : expected total signal photoelectrons per pixel
+    npe_bg     : expected background photoelectrons in the window
+    n_bins     : number of intTime bins summed (window / intTime)
+
+    Exactly 3 random draws of size nPMT are made, so the number of draws
+    does not depend on the window (paired comparisons with a fixed seed).
+
+    Returns (NPhotonsMed, sigPe, noiseThr) [pe].
+    """
+    VG, gainADC, sigADC = datacard.VG, datacard.gainADC, datacard.sigADC
+
+    npe_signal = np.asarray(npe_signal, dtype=float)
+    npe_bg = np.asarray(npe_bg, dtype=float) * np.ones_like(npe_signal)
+    n_bins = np.asarray(n_bins, dtype=float) * np.ones_like(npe_signal)
+
+    # ADC noise: independent in each bin -> variances add
+    var_adc = n_bins * (sigADC * gainADC)**2            # [pe^2]
+
+    # Background standard deviation (Poisson + gain + ADC), for the trigger
+    noiseThr = np.sqrt(npe_bg * (1 + VG) + var_adc)
+
+    # Poisson photoemission + PMT gain fluctuations (Prado Jr. et al. 2005)
+    nPe = rng.poisson(lam=npe_signal + npe_bg).astype(float)
+    nPe += rng.normal(loc=0.0, scale=np.sqrt(nPe * VG))
+    noiseGaussADC = rng.normal(loc=0.0, scale=sigADC * np.sqrt(n_bins))
+
+    # Baseline subtraction and digitization
+    adc = (nPe - npe_bg) / gainADC
+    digitalSignal = np.trunc(adc + noiseGaussADC)
+    NPhotonsMed = digitalSignal * gainADC
+
+    # Expected uncertainty, estimated from the measured signal
+    sigPe = np.sqrt(np.clip(NPhotonsMed + npe_bg, 0, None) * (1 + VG) + var_adc)
+
+    return NPhotonsMed, sigPe, noiseThr
+
 def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     """
     Simulate the detector response and reconstruct the longitudinal profile.
@@ -23,8 +64,9 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     2. compute the fluorescence photoelectrons (FluorescenceNpeKakimoto);
     3. sample the photoelectrons of each pixel from signal + background
        (Poisson + PMT gain fluctuations), subtract the mean background,
-       digitize, and apply the pixel trigger (signal above 4 sigma of the
-       background) and the topological event trigger;
+       digitize, and apply the pixel trigger (integrated signal above 
+       pixThr sigma of the integrated background) and the topological 
+       event trigger;
     4. if triggered: convert the signal into a profile (dE/dX) and fit
        Gaisser-Hillas, with per-pixel uncertainties from photoelectron
        statistics, and obtain the calorimetric energy via analytic
@@ -63,44 +105,24 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     if telescopio.nPMT == 0:
         chuveiro.Trigger = False
 
-    # --- Electronics noise: ---
+    # --- Pixel response (signal integrated over the pulse) ---
+    # A pulse of duration TimeSeen starting at a random phase of the
+    # intTime binning touches on average TimeSeen/intTime + 1 bins,
+    # so the integration window is Tint = TimeSeen + intTime.
+    Tint = np.asarray(pmt.TimeSeen, dtype=float) + telescopio.intTime   # us
+    nBins = Tint / telescopio.intTime
 
-    # Expected number of sky photoelectrons (BG photoelectrons mean per bin)
-    # flux_NSB [ photons / (m^2 * deg^2 * us) ] * [m^2] * pixel_area [deg^2] * [microsecond]
-    npeBG = datacard.nsbFlux * telescopio.mirrorArea * pmt.pixsize**2 * telescopio.intTime * telescopio.telEff
+    # Night-sky background rate of one pixel [pe/us] times the window
+    # flux_NSB [photons/(m^2 deg^2 us)] * [m^2] * [deg^2] * efficiency
+    nsbRate = datacard.nsbFlux * telescopio.mirrorArea * pmt.pixsize**2 * telescopio.telEff
+    npeBG = nsbRate * Tint
 
-    VG = datacard.VG
-    gainADC = datacard.gainADC
-    sigADC = datacard.sigADC
+    NPhotonsMed, sigPe, noiseThr = PixelResponse(NPhotoelectronsVis, npeBG, nBins, rng, datacard)
+    pmt.Tint = Tint.tolist()
 
-    # Background standard deviation (Poisson + gain + ADC), used by the pixel trigger
-    noiseThr = np.sqrt(npeBG * (1 + VG) + (sigADC * gainADC)**2)
-
-    # Mean number of photoelectrons per pixel: signal + background
-    muTot = np.asarray(NPhotoelectronsVis, dtype=float) + npeBG
-
-    # Poisson photoemission, broadened by the PMT gain fluctuations
-    # (sigma^2 = n_pe * (1 + VG), Prado Jr. et al. 2005)
-    nPe = rng.poisson(lam=muTot).astype(float)
-    nPe += rng.normal(loc=0.0, scale=np.sqrt(nPe * VG))
-    noiseGaussADC = rng.normal(loc=0.0, scale=sigADC, size=telescopio.nPMT)
-
-    # Signal processing (digitization)
-    peNet = nPe - npeBG # baseline (mean background) subtraction
-    adc = peNet / gainADC # convert to ADC (analog-to-digital converter)
-
-    # Effect of the loss of digital resolution (truncation to integers)
-    digitalSignal = np.trunc(adc + noiseGaussADC).astype(int)
-
-    # The noisy signal observed by the telescope (signal + noise)
-    NPhotonsMed = digitalSignal * gainADC # convert to photoelectrons
-
-    # Expected uncertainty of each pixel, estimated from the measured signal
-    sigPe = np.sqrt(np.clip(NPhotonsMed + npeBG, 0, None) * (1 + VG) + (sigADC * gainADC)**2)
-
-    # Pixel trigger (the 4-sigma cut)
+    # Pixel trigger: integrated signal above pixThr sigma of the integrated background
     # Returns a boolean array: True where activated, False where it is noise
-    pixelsAct = (NPhotonsMed > 0) & (NPhotonsMed > 4.0 * noiseThr)
+    pixelsAct = (NPhotonsMed > 0) & (NPhotonsMed > datacard.pixThr * noiseThr)
 
     ###############################
     # Event trigger (topology)
@@ -173,24 +195,22 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
         fitProf = signalMed / factors
         fitErr = sigmaMed / factors
 
-        # Three scales coexist here, and the name states which one:
-        #   *Signal     : photoelectrons inside ONE integration window [pe].
-        #                 This is the scale the trigger works on, since the
-        #                 background is computed for the same window.
-        #   *SignalPeUs : signal x time seen by the pixel [pe.us]
-        #                 (intermediate, no direct physical meaning).
-        #   *SignalPe   : TOTAL integrated photoelectrons [pe] -- the
-        #                 quantity the experiments publish (e.g. the TA
-        #                 "Npe/degree" of Abu-Zayyad et al. 2013, Sec. 3).
-        # The ratio between the last and the first is TimeSeen/intTime,
-        # typically 3-35 depending on the geometry.
-        chuveiro.SumSignal     = np.sum(signalMed)
-        chuveiro.SumSignalPeUs = np.sum(signalMed * timeMed)
-        chuveiro.SumSignalPe   = np.sum(signalMed * timeMed / telescopio.intTime)
+        # signalMed is the TOTAL integrated signal of each pixel [pe].
+        #   *SignalPe   : TOTAL photoelectrons [pe] -- the quantity the
+        #                 experiments publish (TA "Npe/degree",
+        #                 Abu-Zayyad et al. 2013, Sec. 3).
+        #   *Signal     : (legacy) photoelectrons in ONE intTime window,
+        #                 signal x min(1, intTime/TimeSeen).
+        #   *SignalPeUs : (legacy) window signal x TimeSeen [pe.us].
+        sigWindow = signalMed * np.minimum(1.0, telescopio.intTime / timeMed)
 
-        chuveiro.AveSignal     = np.mean(signalMed)
-        chuveiro.AveSignalPeUs = np.mean(signalMed * timeMed)
-        chuveiro.AveSignalPe   = np.mean(signalMed * timeMed / telescopio.intTime)
+        chuveiro.SumSignalPe   = np.sum(signalMed)
+        chuveiro.SumSignal     = np.sum(sigWindow)
+        chuveiro.SumSignalPeUs = np.sum(sigWindow * timeMed)
+
+        chuveiro.AveSignalPe   = np.mean(signalMed)
+        chuveiro.AveSignal     = np.mean(sigWindow)
+        chuveiro.AveSignalPeUs = np.mean(sigWindow * timeMed)
 
         chuveiro.DepHiEle = depthVis[0] # Depth of Highest Elevation Hit
         chuveiro.DepLoEle = depthVis[-1] # Depth of Lowest Elevation Hit
