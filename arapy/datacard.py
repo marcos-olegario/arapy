@@ -178,7 +178,7 @@ class DataCard:
         self.gainADC = gainADC
         self.sigADC = sigADC
 
-        self.missEnergyFunc = missingEnergy
+        self.missEnergyFunc = missEnergyFunc
         
         if HALAtSea is None:
             self.HALAtSea = HAL*np.exp(-self.HALZ/AScaH)
