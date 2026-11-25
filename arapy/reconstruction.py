@@ -12,7 +12,6 @@ from scipy.integrate import quad
 from .utils import d2rad, rad2d, GaisserHillas, c
 from .fluorescence import FluorescenceNpeKakimoto
 
-
 def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     """
     Simulate the detector response and reconstruct the longitudinal profile.
@@ -68,11 +67,11 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
 
     # Expected number of sky photoelectrons (BG photoelectrons mean per bin)
     # flux_NSB [ photons / (m^2 * deg^2 * us) ] * [m^2] * pixel_area [deg^2] * [microsecond]
-    npeBG = 200.0 * telescopio.mirrorArea * pmt.pixsize**2 * telescopio.intTime * telescopio.telEff
+    npeBG = datacard.nsbFlux * telescopio.mirrorArea * pmt.pixsize**2 * telescopio.intTime * telescopio.telEff
 
-    VG = 0.4 # relative variance of the single-photoelectron gain
-    gainADC = 0.8
-    sigADC = np.sqrt(3.3)
+    VG = datacard.VG
+    gainADC = datacard.gainADC
+    sigADC = datacard.sigADC
 
     # Background standard deviation (Poisson + gain + ADC), used by the pixel trigger
     noiseThr = np.sqrt(npeBG * (1 + VG) + (sigADC * gainADC)**2)
@@ -379,9 +378,8 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
 
                     EcalEeV = areaIntegral/1e9
 
-                    # Missing-energy correction (Abbasi et al. 2023)
-                    EcalE0 = -0.5717 + 0.1416 * np.log10(EcalEeV*1e18) - 0.003328 * (np.log10(EcalEeV*1e18))**2
-                    E0EeV = EcalEeV/EcalE0
+                    E0EeV = datacard.missing_energy()
+                    
                 else:
                     # Protection against negative/complex energies in bad fits
                     EcalEeV = 0.0

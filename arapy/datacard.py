@@ -5,6 +5,26 @@ geometry, aerosol atmosphere, trigger and output).
 
 import numpy as np
 
+def missing_energy(EcalEeV):
+    """
+    Missing-energy correction from Abbasi et al. (2023).
+
+    Parameters
+    ----------
+    EcalEeV : float or array-like
+        Calorimetric energy in EeV.
+
+    Returns
+    -------
+    float or ndarray
+        E0 in EeV
+    """
+
+    # Missing-energy correction (Abbasi et al. 2023)
+    EcalE0 = -0.5717 + 0.1416 * np.log10(EcalEeV*1e18) - 0.003328 * (np.log10(EcalEeV*1e18))**2
+    E0EeV = EcalEeV/EcalE0
+
+    return E0
 
 class DataCard:
     """
@@ -111,7 +131,12 @@ class DataCard:
                 x0 = -100,
                 lambdaGH = 70,
                 pixsize = 1,
-                seed = None
+                seed = None,
+                nsbFlux = 200.0,               # night-sky background [photons / (m^2 deg^2 us)]
+                VG = 0.4,                      # relative variance of the single-photoelectron gain
+                gainADC = 0.8,                 # photoelectrons per ADC count
+                sigADC = np.sqrt(3.3),         # ADC noise per time bin [ADC counts]
+                missingEnergy = missing_energy # Missing energy function
             ):
 
         self.files = files
@@ -147,6 +172,14 @@ class DataCard:
         self.pixsize = pixsize
         self.seed = seed
 
+        # Electronics constants
+        self.nsbFlux = nsbFlux
+        self.VG = VG
+        self.gainADC = gainADC
+        self.sigADC = sigADC
+
+        self.missingEnergy = missingEnergy
+        
         if HALAtSea is None:
             self.HALAtSea = HAL*np.exp(-self.HALZ/AScaH)
         else:
