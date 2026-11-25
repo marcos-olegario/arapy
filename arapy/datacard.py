@@ -136,7 +136,7 @@ class DataCard:
                 VG = 0.4,                      # relative variance of the single-photoelectron gain
                 gainADC = 0.8,                 # photoelectrons per ADC count
                 sigADC = np.sqrt(3.3),         # ADC noise per time bin [ADC counts]
-                missingEnergy = missing_energy # Missing energy function
+                missingEnergy = missing_energy # Function used to correct for missing energy
             ):
 
         self.files = files
