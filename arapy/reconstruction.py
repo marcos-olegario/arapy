@@ -377,7 +377,7 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
                 if areaIntegral > 0:
 
                     EcalEeV = areaIntegral/1e9
-                    E0EeV = datacard.missing_energy()
+                    E0EeV = datacard.missEnergyFunc(EcalEeV)
                     
                 else:
                     # Protection against negative/complex energies in bad fits

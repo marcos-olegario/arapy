@@ -24,7 +24,7 @@ def missing_energy(EcalEeV):
     EcalE0 = -0.5717 + 0.1416 * np.log10(EcalEeV*1e18) - 0.003328 * (np.log10(EcalEeV*1e18))**2
     E0EeV = EcalEeV/EcalE0
 
-    return E0
+    return E0EeV
 
 class DataCard:
     """
@@ -136,7 +136,7 @@ class DataCard:
                 VG = 0.4,                      # relative variance of the single-photoelectron gain
                 gainADC = 0.8,                 # photoelectrons per ADC count
                 sigADC = np.sqrt(3.3),         # ADC noise per time bin [ADC counts]
-                missingEnergy = missing_energy # Function used to correct for missing energy
+                missEnergyFunc = missing_energy # Function used to correct for missing energy
             ):
 
         self.files = files
@@ -178,7 +178,7 @@ class DataCard:
         self.gainADC = gainADC
         self.sigADC = sigADC
 
-        self.missingEnergy = missingEnergy
+        self.missEnergyFunc = missingEnergy
         
         if HALAtSea is None:
             self.HALAtSea = HAL*np.exp(-self.HALZ/AScaH)
