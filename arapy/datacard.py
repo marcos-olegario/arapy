@@ -54,51 +54,107 @@ class DataCard:
         Use the HiRes-I fit prescription (Xmax bounds and fixed-Xmax grid
         refit, only with free X0).
 
+
     Other Parameters
     ----------------
     Xtel, Ytel, Ztel : float
-        Telescope position [m] (detector geometry / generation).
+        Telescope position coordinates [m]. Ztel is also used as the
+        default reference height HALZ.
+
     MaxDist : float
-        Maximum signal range [m].
+        Maximum signal propagation distance [m].
+
     RMinGen, RMaxGen : float
-        Core sampling ring [m].
+        Minimum and maximum distances from the telescope axis for
+        shower core generation [m].
+
     ZenMaxGen : float
         Maximum generated zenith angle [degrees].
+
     ElevMin, ElevMax : float
-        Field of view in elevation [degrees].
+        Minimum and maximum elevation angles defining the telescope
+        field of view [degrees].
+
     AziMin, AziMax : float
-        Field of view in azimuth [degrees].
-    HAL : float
-        Horizontal attenuation length at height HALZ [m]
-        (exponential Mie aerosol model).
-    HALZ : float
-        Reference height for HAL (default: Ztel) [m].
+        Minimum and maximum azimuth angles defining the telescope
+        field of view [degrees].
+
+    HAL : float or None
+        Horizontal aerosol attenuation length [m] at the reference
+        height HALZ. If provided, HALAtSea is calculated using HALZ
+        and AScaH. Mutually exclusive with HALAtSea.
+
+    HALZ : float or None
+        Reference height for HAL [m]. Defaults to Ztel if None.
+
     AScaH : float
-        Aerosol scale height h_M [m].
+        Aerosol scale height h_M [m]. Used to calculate HALAtSea
+        when HAL is provided.
+
     HALAtSea : float or None
-        Attenuation length at sea level l_M [m]
-        (None: computed as HAL*exp(-HALZ/AScaH)).
+        Aerosol attenuation length at sea level [m]. If provided,
+        this value is used directly. Alternatively, it is calculated
+        from HAL, HALZ and AScaH as:
+
+            HALAtSea = HAL * exp(-HALZ / AScaH)
+
+        If neither HAL nor HALAtSea is provided, defaults to 14000 m.
+        HAL and HALAtSea cannot be provided simultaneously.
+
     mirrorArea : float
-        Mirror area [m^2] (telescope and trigger).
+        Telescope mirror area [m^2].
+
     telEff : float
-        Total optical efficiency.
+        Total optical efficiency (dimensionless).
+
     intTime : float
-        Integration window [us].
+        Integration time window [us].
+
     numPMTact : int
-        Minimum number of activated pixels (trigger).
+        Minimum number of activated pixels required for the trigger.
+
     numPMTadj : int
-        Minimum number of adjacent activated pixels (trigger).
+        Minimum number of adjacent activated pixels required for
+        the trigger.
+
     numPMTtrig : int
-        Minimum number of points for the GH fit.
+        Minimum number of points required for the Gaisser-Hillas fit.
+
     pixThr : float
-        Pixel trigger threshold, in standard deviations of the background
-        integrated over the pixel pulse.
-    pixsize : float
-        Pixel angular size [degrees].
+        Pixel trigger threshold, expressed in standard deviations
+        of the integrated background signal.
+
     x0 : float or None
-        Fixed X0 in the GH fit [g/cm^2] (None: free X0).
+        Fixed X0 parameter in the Gaisser-Hillas fit [g/cm^2].
+        None allows X0 to be fitted freely.
+
     lambdaGH : float
-        Fixed lambda of the GH function [g/cm^2].
+        Fixed lambda parameter of the Gaisser-Hillas function
+        [g/cm^2].
+
+    pixsize : float
+        Angular size of each camera pixel [degrees].
+
+    seed : int or None
+        Random number generator seed. None uses a non-fixed seed.
+
+    nsbFlux : float
+        Night-sky background photon flux
+        [photons / (m^2 deg^2 us)].
+
+    VG : float
+        Relative variance of the single-photoelectron gain.
+
+    gainADC : float
+        Conversion factor in photoelectrons per ADC count.
+
+    sigADC : float
+        ADC electronic noise per time bin [ADC counts].
+
+    missEnergyFunc : callable
+        Function used to correct the calorimetric energy for missing
+        energy. Must accept the calorimetric energy in EeV and return
+        the corrected energy in EeV.
     """
 
     def __init__(self,
@@ -121,10 +177,10 @@ class DataCard:
                 ElevMax = 31,
                 AziMin = 0,
                 AziMax = 360,
-                HAL = 25e3,
+                HAL = None,
                 HALZ = None,                    # default: telescope height
                 AScaH = 1200,                   # h_M
-                HALAtSea = 14000,               # l_M  if None: HAL*np.exp(-HALZ/AScaH)
+                HALAtSea = None,               # l_M  if None: HAL*np.exp(-HALZ/AScaH)
                 mirrorArea = 5.1,
                 telEff = 0.2,
                 intTime = 0.1,                  # microseconds
@@ -185,9 +241,16 @@ class DataCard:
 
         self.missEnergyFunc = missEnergyFunc
         
-        if HALAtSea is None:
+        # Aerosol attenuation length at sea level
+        if HAL is not None and HALAtSea is not None:
+            raise ValueError(
+                "Provide either HAL (with HALZ and AScaH) or HALAtSea, not both."
+            )
+        
+        elif HAL is not None:
             self.HALAtSea = HAL*np.exp(-self.HALZ/AScaH)
+        
         else:
-            self.HALAtSea = HALAtSea
+            self.HALAtSea = HALAtSea if HALAtSea is not None else 14000
 
         self.rTel = np.array([Xtel, Ytel, Ztel])

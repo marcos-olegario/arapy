@@ -11,7 +11,7 @@ Public API:
     Simulation -- main loop (Simulation().Run(datacard, ApplyCuts))
 """
 
-__version__ = "0.1.1"
+__version__ = "2.0.0"
 
 from .datacard import DataCard
 from .simulation import Simulation
@@ -19,4 +19,4 @@ from .simulation import Simulation
 from .atmosphere import Atmosphere
 from .fluorescence import ReadFluoSpectrum
 
-print(f"ARAPy version: {__version__}")
+#print(f"ARAPy version: {__version__}")

@@ -4,9 +4,9 @@
 to longitudinal profiles of extensive air
 showers simulated with CONEX.
 
-The package emulates the full detection chain: shower geometry sampling,
+The package emulates the detection chain: shower geometry sampling,
 fluorescence light emission (Kakimoto et al. yield, Bunner spectrum),
-atmospheric propagation (Rayleigh + Mie), telescope optics, night-sky
+atmospheric propagation (Rayleigh + Mie), telescope efficiency, night-sky
 background and electronics noise, pixel and topological triggers, and
 Gaisser-Hillas reconstruction of the longitudinal profile with
 calorimetric energy estimation. Cherenkov light is not included.
