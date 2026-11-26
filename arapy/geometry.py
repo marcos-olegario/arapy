@@ -333,6 +333,12 @@ def GetShowerInField(chuveiro, telescopio, pmt, atm):
         pmt_dt = (pmt_length + np.linalg.norm(Lf) - np.linalg.norm(Li)) / c   # seconds
         pmt.dt.append(pmt_dt)
 
+        # Arrival time at the telescope of the pulse center. Origin: light
+        # emitted at the FoV entry point Rin. The shower front reaches l_i
+        # at (lin - l_i)/c, and the light then travels |Li| to the telescope.
+        t_start = ((lin - l_i) + np.linalg.norm(Li) - r_in) / c   # seconds
+        pmt.tmid.append(t_start + 0.5 * pmt_dt)
+
     telescopio.nPMT = npix + 1
 
     # Shower kinematics:

@@ -110,6 +110,8 @@ class PMT:
         self.dist = [] # distance of each PMT to the telescope
         self.r = [] # vector of each PMT to the telescope
         self.dt = [] # time seen by each pixel in second
+        self.tmid = [] # arrival time at the telescope of the pulse center [s] (origin: light from Rin)
+        self.Wtrig = [] # width of the trigger window used by each pixel [us]
         self.depth = [] # g/cm^2
         self.slantdepth = [] # g/cm^2
         self.elev = [] # elevation (alpha) of the PMT

@@ -122,7 +122,21 @@ class DataCard:
 
     pixThr : float
         Pixel trigger threshold, expressed in standard deviations
-        of the integrated background signal.
+        of the background integrated over the same interval as the
+        signal (the whole pulse if trigWindows is None, otherwise the
+        chosen sliding window). TA FD first-level trigger: 6
+        (Tameda et al. 2009).
+
+    trigWindows : sequence of float or None
+        Widths [us] of the sliding sums used by the pixel trigger.
+        For each pixel, the window of highest expected S/N is used.
+        TA SDF: (0.8, 1.6, 3.2, 6.4, 12.8) (Abu-Zayyad et al. 2013).
+        None integrates the signal over the whole pulse.
+
+    trigFrame : float or None
+        Trigger frame [us]: the numPMTadj consecutive active pixels
+        must arrive within this interval. TA: 25.6 (consecutive frames
+        overlap by 12.8). None applies no timing requirement.
 
     x0 : float or None
         Fixed X0 parameter in the Gaisser-Hillas fit [g/cm^2].
@@ -187,7 +201,9 @@ class DataCard:
                 numPMTact = 5,                  # Trigger condition
                 numPMTadj = 3,                  # Trigger condition
                 numPMTtrig = 3,                 # Rec. condition
-                pixThr = 4.0,                   # pixel trigger threshold [sigma]
+                pixThr = 4.0,                   # pixel trigger threshold [sigma] (TA: 6)
+                trigWindows = None,             # [us] sliding sums (TA: (0.8, 1.6, 3.2, 6.4, 12.8)); None: whole pulse
+                trigFrame = None,               # [us] trigger frame (TA: 25.6); None: no timing requirement
                 x0 = -100,
                 lambdaGH = 70,
                 pixsize = 1,
@@ -228,6 +244,8 @@ class DataCard:
         self.numPMTadj = numPMTadj
         self.numPMTtrig = numPMTtrig
         self.pixThr = pixThr
+        self.trigWindows = None if trigWindows is None else np.asarray(trigWindows, dtype=float)
+        self.trigFrame = trigFrame
         self.x0 = x0
         self.lambdaGH = lambdaGH
         self.pixsize = pixsize

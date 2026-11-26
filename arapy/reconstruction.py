@@ -53,6 +53,68 @@ def PixelResponse(npe_signal, npe_bg, n_bins, rng, datacard):
 
     return NPhotonsMed, sigPe, noiseThr
 
+def WindowTrigger(npe_signal, Tpulse, nsbRate, intTime, rng, datacard):
+    """
+    Pixel trigger with sliding sums of fixed width (TA SDF; Tameda et al.
+    2009, Abu-Zayyad et al. 2013).
+
+    npe_signal : (nPMT,) expected total signal photoelectrons per pixel [pe]
+    Tpulse     : (nPMT,) effective pulse duration, TimeSeen + intTime [us]
+    nsbRate    : scalar, night-sky background rate of one pixel [pe/us]
+    intTime    : scalar, FADC bin [us]
+
+    A window of width W, at its best position, contains the fraction
+    min(1, W/Tpulse) of the pulse and the background b*W. For each pixel
+    the window of highest EXPECTED S/N is chosen and the measured signal
+    in that window is sampled with PixelResponse (3 draws of size nPMT,
+    independently of the number of windows).
+
+    Returns (pixelsAct, S_win, sig_win, W_best):
+        pixelsAct (nPMT,) bool, S_win (nPMT,) pe, sig_win (nPMT,) pe,
+        W_best (nPMT,) us.
+    """
+    W = np.asarray(datacard.trigWindows, dtype=float)           # (nW,)       us
+    N = np.asarray(npe_signal, dtype=float)[:, None]            # (nPMT, 1)   pe
+    Tp = np.asarray(Tpulse, dtype=float)[:, None]               # (nPMT, 1)   us
+
+    frac = np.minimum(1.0, W[None, :] / Tp)                     # (nPMT, nW)  fraction of the pulse in the window
+    mu_sig = N * frac                                           # (nPMT, nW)  pe
+    mu_bg = nsbRate * W[None, :]                                # (1, nW)     pe
+    nb = W[None, :] / intTime                                   # (1, nW)     FADC bins per window
+
+    sig_bg = np.sqrt(mu_bg * (1 + datacard.VG)
+                     + nb * (datacard.sigADC * datacard.gainADC)**2)   # (1, nW) pe
+
+    snr_exp = mu_sig / sig_bg                                   # (nPMT, nW)
+    k = np.argmax(snr_exp, axis=1)                              # (nPMT,)     best window index
+    idx = np.arange(len(k))
+
+    mu_sig_k = mu_sig[idx, k]                                   # (nPMT,) pe
+    mu_bg_k = mu_bg[0, k]                                       # (nPMT,) pe
+    nb_k = nb[0, k]                                             # (nPMT,)
+
+    S_win, _, sig_win = PixelResponse(mu_sig_k, mu_bg_k, nb_k, rng, datacard)
+
+    pixelsAct = (S_win > 0) & (S_win > datacard.pixThr * sig_win)
+    return pixelsAct, S_win, sig_win, W[k]
+
+
+def TrackTrigger(pixelsAct, tmid_us, nAdj, frame=None):
+    """
+    Second-level (track) trigger: True if there are nAdj consecutive
+    active pixels whose pulse centers arrive within `frame` [us]
+    (frame=None: topology only). tmid_us must increase along the track.
+    """
+    pixelsAct = np.asarray(pixelsAct, dtype=bool)
+    tmid_us = np.asarray(tmid_us, dtype=float)
+    n = len(pixelsAct)
+    for i in range(n - nAdj + 1):
+        if np.all(pixelsAct[i:i+nAdj]):
+            if frame is None or (tmid_us[i+nAdj-1] - tmid_us[i]) <= frame:
+                return True
+    return False
+
+
 def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     """
     Simulate the detector response and reconstruct the longitudinal profile.
@@ -120,9 +182,19 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     NPhotonsMed, sigPe, noiseThr = PixelResponse(NPhotoelectronsVis, npeBG, nBins, rng, datacard)
     pmt.Tint = Tint.tolist()
 
-    # Pixel trigger: integrated signal above pixThr sigma of the integrated background
+    # Pixel trigger. The whole-pulse measurement above (NPhotonsMed) is
+    # always the one used in the reconstruction; the trigger decides only
+    # WHICH pixels are active.
     # Returns a boolean array: True where activated, False where it is noise
-    pixelsAct = (NPhotonsMed > 0) & (NPhotonsMed > datacard.pixThr * noiseThr)
+    if datacard.trigWindows is None:
+        # whole pulse: integrated signal above pixThr sigma of the integrated background
+        pixelsAct = (NPhotonsMed > 0) & (NPhotonsMed > datacard.pixThr * noiseThr)
+        Wbest = Tint
+    else:
+        # TA SDF: best of a set of fixed-width sliding sums
+        pixelsAct, _, _, Wbest = WindowTrigger(NPhotoelectronsVis, Tint, nsbRate,
+                                               telescopio.intTime, rng, datacard)
+    pmt.Wtrig = np.asarray(Wbest, dtype=float).tolist()
 
     ###############################
     # Event trigger (topology)
@@ -134,11 +206,9 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     telescopio.n_ativados = n_ativados
 
     ## Condition 2: at least numPMTadj adjacent ones
-    tem_adjacentes = False
-    for i in range(len(pixelsAct) - datacard.numPMTadj + 1):
-        if np.all(pixelsAct[i:i+datacard.numPMTadj]):
-            tem_adjacentes = True
-            break
+    ##              (within one trigger frame, if trigFrame is set)
+    tmid_us = 1e6 * np.asarray(pmt.tmid, dtype=float)
+    tem_adjacentes = TrackTrigger(pixelsAct, tmid_us, datacard.numPMTadj, datacard.trigFrame)
 
     telescopio.tem_adjacentes = int(tem_adjacentes)
 
@@ -180,6 +250,12 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
         chuveiro.speed        = speed
         chuveiro.speedrad     = speed_rad
         chuveiro.time         = tempovisto
+
+        # Trigger diagnostics: arrival-time span of the triggered pixels and
+        # median width of the trigger window they used
+        tmid_trig = 1e6 * np.asarray(pmt.tmid, dtype=float)[triggerMask]
+        chuveiro.trigSpan = float(tmid_trig[-1] - tmid_trig[0])          # us
+        chuveiro.WtrigMed = float(np.median(np.asarray(pmt.Wtrig)[triggerMask]))  # us
         chuveiro.firstPMTelev = np.array(pmt.elev)[triggerMask][0]
         chuveiro.lastPMTelev  = np.array(pmt.elev)[triggerMask][-1]
 

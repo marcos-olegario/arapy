@@ -151,6 +151,8 @@ class Simulation:
                 group.attrs['Rp'] = chuveiro.Rp
                 group.attrs['speed'] = chuveiro.speed
                 group.attrs['time'] = chuveiro.time
+                group.attrs['trigSpan'] = getattr(chuveiro, 'trigSpan', np.nan)
+                group.attrs['WtrigMed'] = getattr(chuveiro, 'WtrigMed', np.nan)
                 group.attrs['ChisqNdofGH'] = chuveiro.ChisqNdofGH
                 group.attrs['chi0'] = chuveiro.chi0
                 group.attrs['nPMTtr'] = telescopio.nPMTtr
