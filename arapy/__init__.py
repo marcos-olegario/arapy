@@ -11,7 +11,7 @@ Public API:
     Simulation -- main loop (Simulation().Run(datacard, ApplyCuts))
 """
 
-__version__ = "2.0.0"
+__version__ = "2.0.2"
 
 from .datacard import DataCard
 from .simulation import Simulation

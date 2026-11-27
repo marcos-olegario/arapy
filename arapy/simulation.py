@@ -287,7 +287,9 @@ class Simulation:
             rodada.slant = datacard.slant
             rodada.RMinGen = datacard.RMinGen
             rodada.RMaxGen = datacard.RMaxGen
+            rodada.ZenMinGen = datacard.ZenMinGen
             rodada.ZenMaxGen = datacard.ZenMaxGen
+            rodada.ZenFixed = datacard.ZenFixed
 
             # All branches of the file are read at once (uproot)
             cxfile = ConexFile(file)

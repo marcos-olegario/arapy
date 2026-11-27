@@ -68,9 +68,13 @@ class DataCard:
         Minimum and maximum distances from the telescope axis for
         shower core generation [m].
 
-    ZenMaxGen : float
-        Maximum generated zenith angle [degrees].
+    ZenMinGen, ZenMaxGen : float
+        Minimum and maximum generated zenith angles [degrees].
 
+    ZenFixed : float or None
+        Fixed zenith angle [deg] for the geometry sample; azimuth 
+        remains random.
+        
     ElevMin, ElevMax : float
         Minimum and maximum elevation angles defining the telescope
         field of view [degrees].
@@ -186,7 +190,9 @@ class DataCard:
                 MaxDist = 40e3,
                 RMinGen = 0,
                 RMaxGen = 35e3,
+                ZenMinGen = 0,
                 ZenMaxGen = 60,
+                ZenFixed = None,                # if set: fixed zenith [deg], random azimuth
                 ElevMin = 3,
                 ElevMax = 31,
                 AziMin = 0,
@@ -194,7 +200,7 @@ class DataCard:
                 HAL = None,
                 HALZ = None,                    # default: telescope height
                 AScaH = 1200,                   # h_M
-                HALAtSea = None,               # l_M  if None: HAL*np.exp(-HALZ/AScaH)
+                HALAtSea = None,                # l_M  if None: HAL*np.exp(-HALZ/AScaH)
                 mirrorArea = 5.1,
                 telEff = 0.2,
                 intTime = 0.1,                  # microseconds
@@ -229,7 +235,9 @@ class DataCard:
         self.MaxDist = MaxDist
         self.RMinGen = RMinGen
         self.RMaxGen = RMaxGen
+        self.ZenMinGen = ZenMinGen
         self.ZenMaxGen = ZenMaxGen
+        self.ZenFixed = ZenFixed
         self.ElevMin = ElevMin
         self.ElevMax = ElevMax
         self.AziMin = AziMin

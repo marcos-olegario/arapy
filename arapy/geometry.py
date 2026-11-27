@@ -45,6 +45,7 @@ def SetShowerGeometry(chuveiro, telescopio, rodada, rng):
     """
     raio_max = rodada.RMaxGen
     raio_min = rodada.RMinGen
+    zen_min = rodada.ZenMinGen
     zen_max = rodada.ZenMaxGen
 
     phi = 2 * np.pi * rng.random()
@@ -62,9 +63,11 @@ def SetShowerGeometry(chuveiro, telescopio, rodada, rng):
     if rodada.PrimType == GAMMA_ID and chuveiro.EnSim >= PRESHOWER_EEV:
         # Keep the CONEX direction.
         zen, azi = chuveiro.ZenSim, chuveiro.AziSim
+    # Draw a new direction for the shower:
+    elif getattr(rodada, 'ZenFixed', None) is not None:
+        zen, azi = float(rodada.ZenFixed), 360*rng.random()
     else:
-        # Draw a new direction for the shower:
-        zen, azi = RandZenAng(0, zen_max, rng), 360*rng.random()
+        zen, azi = RandZenAng(zen_min, zen_max, rng), 360*rng.random()
 
     chuveiro.ZenAng = zen
     chuveiro.AziAng = azi

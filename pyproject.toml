@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arapy"
-version = "2.0.0"
+version = "2.0.2"
 description = "Simulation of Fluorescence Detector Responses to Longitudinal Profiles of Extensive Air Showers"
 readme = "README.md"
 license = "MIT"
