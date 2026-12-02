@@ -8,6 +8,8 @@ import io
 import os
 
 c = 3e8 # Speed of light [m/s]
+C_M_PER_US = c * 1e-6 # [m/us]
+
 
 def d2rad(ang):
     """Degrees -> radians."""

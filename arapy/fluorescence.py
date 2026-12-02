@@ -71,6 +71,44 @@ def SpectrumWeights(fluspc):
     return lam, w / w.sum()
 
 
+def ConversionFactor(z_m, elev_rad, dist_m, length_m, telescopio, atm, fluspc,
+                     dEdX_ref=dEdX14):
+    """
+    dE/dX -> photoelectron conversion factor of each pixel.
+
+    Pure function of the pixel geometry (used by the forward simulation):
+
+        factor = length * T_atm(z, elev) * A/(4 pi r^2) * eps * Y(rho, T) / dEdX_ref
+
+    z_m      : emission height above sea level [m]
+    elev_rad : elevation of the line of sight [rad]
+    dist_m   : distance emission point -> telescope [m]
+    length_m : shower-track length seen by the pixel [m]
+    """
+    z_m = np.asarray(z_m, dtype=float)
+    elev_rad = np.asarray(elev_rad, dtype=float)
+    dist_m = np.asarray(dist_m, dtype=float)
+    length_m = np.asarray(length_m, dtype=float)
+
+    # Fluorescence yield of the reference electron
+    h_km = z_m/1000
+    rho = atm.GetRho(h_km) * 1000 # g/cm^3 -> kg/m^3
+    T = atm.GetTemperature(h_km)
+    Y = YieldKakimoto(rho, T)
+
+    # Attenuation averaged over the spectrum: [nPMT, nlambda] @ [nlambda]
+    lam, w = SpectrumWeights(fluspc)
+    atenua = atm.GetAtenuation(telescopio, z_m[:,None], elev_rad[:,None], lam) @ w
+
+    # Solid angle - fraction of the sphere covered by the mirror area
+    solAng = telescopio.mirrorArea / (4.0 * np.pi * dist_m**2) # area/(4*pi*r^2)
+
+    # (length) * (attenuation) * (Solid Angle) * (Tel. efficiencies)
+    fator = length_m * atenua * solAng * telescopio.telEff
+
+    return fator * Y / dEdX_ref
+
+
 def FluorescenceNpeKakimoto(telescopio, pmt, rng, atm, fluspc, dEdX_ref=dEdX14):
     """
     Fluorescence photoelectrons per pixel.
@@ -96,30 +134,15 @@ def FluorescenceNpeKakimoto(telescopio, pmt, rng, atm, fluspc, dEdX_ref=dEdX14):
     pmt_dist = np.array(pmt.dist)
     pmt_length = np.array(pmt.length)
 
-    # Fluorescence yield of the reference electron
-    h_km = pmt_z/1000
-    rho = atm.GetRho(h_km) * 1000 # g/cm^3 -> kg/m^3
-    T = atm.GetTemperature(h_km)
-    Y = YieldKakimoto(rho, T)
-
-    # Attenuation averaged over the spectrum: [nPMT, nlambda] @ [nlambda]
-    lam, w = SpectrumWeights(fluspc)
-    atenua = atm.GetAtenuation(telescopio, pmt_z[:,None], ang[:,None], lam) @ w
-
-    # Solid angle - fraction of the sphere covered by the mirror area
-    solAng = telescopio.mirrorArea / (4.0 * np.pi * pmt_dist**2) # area/(4*pi*r^2)
-
     # Time seen (in microseconds)
     pmtTempoVisto = 1e6 * np.array(pmt.dt)
     pmt.TimeSeen = pmtTempoVisto.tolist()
 
     # TOTAL photoelectrons of the pixel, integrated over the whole pulse.
-    # (length) * (attenuation) * (Solid Angle) * (Tel. efficiencies)
     # The pulse duration (TimeSeen) enters only the background and the
     # electronics noise (reconstruction.py), not the signal.
-    fator = pmt_length * atenua * solAng * telescopio.telEff
-
-    convfactor = fator * Y / dEdX_ref
+    convfactor = ConversionFactor(pmt_z, ang, pmt_dist, pmt_length,
+                                  telescopio, atm, fluspc, dEdX_ref)
 
     # Store the results back into the class
     pmt.factor = convfactor.tolist()

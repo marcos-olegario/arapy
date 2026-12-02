@@ -74,7 +74,8 @@ def WindowTrigger(npe_signal, Tpulse, nsbRate, intTime, rng, datacard):
         W_best (nPMT,) us.
     """
     W = np.asarray(datacard.trigWindows, dtype=float)           # (nW,)       us
-    N = np.asarray(npe_signal, dtype=float)[:, None]            # (nPMT, 1)   pe
+    # fShare: only the brightest PMT of the 2D camera enters the trigger
+    N = datacard.fShare * np.asarray(npe_signal, dtype=float)[:, None]   # (nPMT, 1)   pe
     Tp = np.asarray(Tpulse, dtype=float)[:, None]               # (nPMT, 1)   us
 
     frac = np.minimum(1.0, W[None, :] / Tp)                     # (nPMT, nW)  fraction of the pulse in the window
@@ -176,8 +177,12 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
 
     # Night-sky background rate of one pixel [pe/us] times the window
     # flux_NSB [photons/(m^2 deg^2 us)] * [m^2] * [deg^2] * efficiency
-    nsbRate = datacard.nsbFlux * telescopio.mirrorArea * pmt.pixsize**2 * telescopio.telEff
+    if datacard.nsbRatePe is not None:
+        nsbRate = float(datacard.nsbRatePe)          # measured pe rate (TA: 9 pe / 100 ns)
+    else:
+        nsbRate = datacard.nsbFlux * telescopio.mirrorArea * pmt.pixsize**2 * telescopio.telEff
     npeBG = nsbRate * Tint
+    pmt.nsbRate = nsbRate
 
     NPhotonsMed, sigPe, noiseThr = PixelResponse(NPhotoelectronsVis, npeBG, nBins, rng, datacard)
     pmt.Tint = Tint.tolist()
@@ -188,7 +193,13 @@ def Reconstruct(chuveiro, telescopio, rodada, pmt, rng, datacard, atm, fluspc):
     # Returns a boolean array: True where activated, False where it is noise
     if datacard.trigWindows is None:
         # whole pulse: integrated signal above pixThr sigma of the integrated background
-        pixelsAct = (NPhotonsMed > 0) & (NPhotonsMed > datacard.pixThr * noiseThr)
+        if datacard.fShare == 1.0:
+            pixelsAct = (NPhotonsMed > 0) & (NPhotonsMed > datacard.pixThr * noiseThr)
+        else:
+            # brightest PMT only: its own measurement of fShare x the signal
+            S_tr, _, thr_tr = PixelResponse(datacard.fShare * np.asarray(NPhotoelectronsVis),
+                                            npeBG, nBins, rng, datacard)
+            pixelsAct = (S_tr > 0) & (S_tr > datacard.pixThr * thr_tr)
         Wbest = Tint
     else:
         # TA SDF: best of a set of fixed-width sliding sums

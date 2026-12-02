@@ -173,6 +173,18 @@ class DataCard:
         Function used to correct the calorimetric energy for missing
         energy. Must accept the calorimetric energy in EeV and return
         the corrected energy in EeV.
+
+    nsbRatePe : float or None
+        Night-sky background rate of one pixel in photoelectrons per
+        microsecond. When given, it replaces
+        nsbFlux * mirrorArea * pixsize^2 * telEff. TA FD: 9 pe per
+        100 ns (Abu-Zayyad et al. 2013), i.e. 90.
+
+    fShare : float
+        Fraction of the light of a track segment that falls on the
+        brightest PMT of a 2D camera. It multiplies the signal used by
+        the pixel trigger only; the total integrated signal (and the
+        reconstructed profile) is unchanged. 1 reproduces the 1D camera.
     """
 
     def __init__(self,
@@ -218,7 +230,9 @@ class DataCard:
                 VG = 0.4,                      # relative variance of the single-photoelectron gain
                 gainADC = 0.8,                 # photoelectrons per ADC count
                 sigADC = np.sqrt(3.3),         # ADC noise per time bin [ADC counts]
-                missEnergyFunc = missing_energy # Function used to correct for missing energy
+                missEnergyFunc = missing_energy, # Function used to correct for missing energy
+                nsbRatePe = None,              # [pe/us per pixel]; overrides nsbFlux (TA: 90 = 9 pe/100 ns)
+                fShare = 1.0                   # fraction of the pixel light in the brightest PMT (trigger only)
             ):
 
         self.files = files
@@ -266,7 +280,13 @@ class DataCard:
         self.sigADC = sigADC
 
         self.missEnergyFunc = missEnergyFunc
-        
+
+        # Night-sky background directly in photoelectrons (overrides nsbFlux)
+        self.nsbRatePe = nsbRatePe
+
+        # Light sharing among the PMTs of a real 2D camera (trigger only)
+        self.fShare = fShare
+
         # Aerosol attenuation length at sea level
         if HAL is not None and HALAtSea is not None:
             raise ValueError(

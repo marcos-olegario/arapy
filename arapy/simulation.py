@@ -266,7 +266,7 @@ class Simulation:
         nSurvs = 0     # number of surviving showers
         nTrigger = 0   # number of triggered showers
         notInFOV = 0   # number of showers outside the FoV
-        cutReason = np.zeros(20, dtype=int)
+        cutReason = np.zeros(40, dtype=int)
 
         # -------------
         # FIRST LOOP:

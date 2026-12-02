@@ -6,3 +6,6 @@ dist/
 .claude/
 *.h5
 paper.pdf
+*.root
+figures/
+!examples/data/proton_*.root
