@@ -9,3 +9,5 @@ paper.pdf
 *.root
 figures/
 !examples/data/proton_*.root
+!examples/figures/
+examples/data/dataset_qgsjetII04/

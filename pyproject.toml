@@ -18,6 +18,9 @@ dependencies = [
     "numpy", "scipy", "h5py", "uproot", "tqdm"
 ]
 
+[project.optional-dependencies]
+examples = ["matplotlib", "pandas", "jupyter"]
+
 [project.urls]
 Repository = "https://github.com/marcos-olegario/arapy"
 

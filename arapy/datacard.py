@@ -134,7 +134,7 @@ class DataCard:
     trigWindows : sequence of float or None
         Widths [us] of the sliding sums used by the pixel trigger.
         For each pixel, the window of highest expected S/N is used.
-        TA SDF: (0.8, 1.6, 3.2, 6.4, 12.8) (Abu-Zayyad et al. 2013).
+        TA SDF: (1.6, 3.2, 6.4, 12.8) (Tameda et al. 2009).
         None integrates the signal over the whole pulse.
 
     trigFrame : float or None
@@ -220,7 +220,7 @@ class DataCard:
                 numPMTadj = 3,                  # Trigger condition
                 numPMTtrig = 3,                 # Rec. condition
                 pixThr = 4.0,                   # pixel trigger threshold [sigma] (TA: 6)
-                trigWindows = None,             # [us] sliding sums (TA: (0.8, 1.6, 3.2, 6.4, 12.8)); None: whole pulse
+                trigWindows = None,             # [us] sliding sums (TA: (1.6, 3.2, 6.4, 12.8)); None: whole pulse
                 trigFrame = None,               # [us] trigger frame (TA: 25.6); None: no timing requirement
                 x0 = -100,
                 lambdaGH = 70,

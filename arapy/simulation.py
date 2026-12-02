@@ -45,7 +45,7 @@ class Simulation:
         sim.Run(datacard, ApplyCuts)   # user-defined cuts
 
     where ApplyCuts(chuveiro, telescopio, pmt) sets chuveiro.cut (bool)
-    and chuveiro.cutReason (int in [0, 20)). A custom ApplyCuts must
+    and chuveiro.cutReason (int in [0, 40)). A custom ApplyCuts must
     reject events without trigger or without a GH fit (see DefaultCuts).
 
     After the run, sim.out holds the accumulated numpy arrays of the

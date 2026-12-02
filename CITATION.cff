@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use ARAPy, please cite it as below."
+title: "ARAPy: Simulation of Fluorescence Detector Responses to Longitudinal Profiles of Extensive Air Showers"
+type: software
+authors:
+  - family-names: Olegario
+    given-names: Marcos
+  - family-names: de Souza
+    given-names: Vitor
+version: 2.1.0
+doi: 10.5281/zenodo.23705630
+license: MIT
+repository-code: "https://github.com/marcos-olegario/arapy"
+keywords:
+  - fluorescence detector
+  - extensive air showers
+  - ultra-high-energy cosmic rays
+  - CONEX
+  - detector simulation
