@@ -143,13 +143,9 @@ scalar attributes (geometry, signal and reconstruction quantities, e.g.
 
 ## What's new in 2.x
 
-Version 2 changes the detector response, so its results (photoelectron
-counts, trigger efficiency, aperture) are **not directly comparable** with
-v1.0.0:
-
 - the signal of each pixel is the total number of photoelectrons of its light
   pulse, and the background and electronics noise are integrated over the
-  same pulse (v1 used a single integration window);
+  same pulse;
 - the pulse duration includes the light travel-time difference along the track;
 - configurable pixel trigger: threshold `pixThr`, TA-style sliding windows
   `trigWindows`, timing requirement `trigFrame`;
